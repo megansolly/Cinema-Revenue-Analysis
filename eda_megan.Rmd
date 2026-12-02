@@ -1,0 +1,157 @@
+---
+title: "stat4620_project"
+author: "Megan Solly"
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+```{r}
+# load libraries and data
+library(tidyverse)
+library(corrplot)
+library(knitr)
+
+train <- read.csv("~/Downloads/train_ames.csv")
+test <- read.csv("~/Downloads/test_new_ames.csv")
+```
+
+The Ames Housing dataset contains information about residential properties in Ames, Iowa. The dataset contains information on the structure of each house, property quality, location, and other housing attributes. The objective of this analysis is explore the dataset and determine which characteristics can help predict the sale price of a house.
+
+# Exploratory Data Analysis
+```{r}
+# check structure and summary statistics of the dataset
+str(train)
+summary(train)
+dim(train)
+```
+
+The training dataset contains 1,460 observations and 81 variables. The variables include numerical measurements such as lot size and living area, and categorical variables, such as neighborhood and house style. 
+
+## Missing Values
+```{r}
+# check for missing values
+missing_values <- data.frame(
+  Variable = names(train),
+  Missing = colSums(is.na(train)),
+  Percentage = colMeans(is.na(train)) * 100
+)
+
+missing_values <- missing_values %>%
+  filter(Missing > 0) %>%
+  arrange(desc(Percentage))
+
+knitr::kable(
+  missing_values,
+  digits = 2,
+  caption = "Missing Values in the Ames Training Dataset"
+)
+```
+
+One important characteristic of this dataset is that some missing values indicate that the feature is not present in the house, rather than that the information is missing. For instance, missing values for PoolQC indicate that the house doesn't have a pool.
+
+## Distribution of Sale Prices
+```{r}
+mean(train$SalePrice, na.rm = TRUE)
+median(train$SalePrice, na.rm = TRUE)
+sd(train$SalePrice, na.rm = TRUE)
+
+ggplot(train, aes(x = SalePrice)) +
+  geom_histogram(
+    bins = 40,
+    fill = "slateblue",
+    color = "white"
+  ) +
+  labs(
+    title = "Distribution of House Sale Prices",
+    x = "Sale Price ($)",
+    y = "Frequency"
+  ) +
+  theme_minimal()
+```
+For this analysis, sale price is the target variable. The housing prices have a right-skewed distribution since some houses had significantly higher sales prices. 
+
+## Relationships between predictors and sale price
+```{r}
+# Find numerical variables
+numeric_data <- train[sapply(train, is.numeric)]
+
+# Remove identifier
+numeric_data$Id <- NULL
+
+# Find correlations
+cor_matrix <- cor(numeric_data,
+                   use = "pairwise.complete.obs")
+
+# Correlations w/ SalePrice
+sale_cor <- sort(cor_matrix[, "SalePrice"],
+                 decreasing = TRUE)
+
+# Display strongest positive correlations
+head(sale_cor, 15)
+```
+A few of the variables with the strongest correlations with sale price are OverallQual, GrLivArea, GarageCars, GarageArea, and TotalBsmtSF. Overall quality measures the general quality of a house, and above-ground living area and total basement area give information about the size of the house. These variables are potentially useful predictors.
+
+## Multicollinearity
+```{r}
+# Remove SalePrice 
+predictor_cor <- cor_matrix[
+  , !colnames(cor_matrix) %in% "SalePrice"
+]
+
+# Keep only predictors
+predictor_cor <- predictor_cor[
+  !rownames(predictor_cor) %in% "SalePrice", 
+]
+
+# Find highly pairs
+high_cor <- which(abs(predictor_cor) > 0.8 &
+                  upper.tri(predictor_cor),
+                  arr.ind = TRUE)
+
+# Display highly correlated pairs
+data.frame(
+  Variable1 = rownames(predictor_cor)[high_cor[, 1]],
+  Variable2 = colnames(predictor_cor)[high_cor[, 2]],
+  Correlation = predictor_cor[high_cor]
+)
+```
+The dataset contains several variables that measure related characteritics of a property. For example, total basement SF and 1st floor SF both describe aspects of the house size. Several variables are highly correlated. These may make it difficult to distinguish the contributions of each variable when using linear regression.
+
+# Visualizations
+```{r}
+# SalePrice vs OverallQual
+graphics::plot(train$OverallQual, train$SalePrice,
+     main = "Sale Price vs Overall Quality",
+     xlab = "Overall Quality",
+     ylab = "Sale Price",
+     pch = 19,
+     col = "deepskyblue")
+
+# SalePrice vs GrLivArea
+graphics::plot(train$GrLivArea, train$SalePrice,
+     main = "Sale Price vs Above Ground Living Area",
+     xlab = "Above Ground Living Area",
+     ylab = "Sale Price",
+     pch = 19,
+     col = "pink")
+
+```
+The scatterplots provide a visual representation of the relationship between sale price and two of the numerical predictors that have strong correlations with the target variable. The first plot shows the relationship between overall quality and sale price. The positive relationship suggests that properties with higher quality rating generally sell for higher prices. The second plot shows the relationship between above ground living area and sale price. The positive relationship suggests that larger homes usually sell for higher prices. 
+
+```{r}
+# SalePrice by Neighborhood
+ggplot(train, aes(x = Neighborhood, y = SalePrice)) +
+  geom_boxplot(fill = "lightblue") +
+  labs(
+    title = "Sale Price by Neighborhood",
+    x = "Neighborhood",
+    y = "Sale Price ($)"
+  ) +
+  theme_minimal() +
+  theme(axis.text.x = element_text(
+    angle = 45,
+    hjust = 1
+  ))
+```
+A categorical variable that may provide usual information about the sale price of homes is the neighborhood. Each neighborhood has different characteristics such as nearby amenities, school district, and accessibility. The boxplot compares sale prices across different neighborhoods.
+
