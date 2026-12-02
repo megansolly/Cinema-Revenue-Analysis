@@ -15,7 +15,10 @@ train <- read.csv("~/Downloads/train_ames.csv")
 test <- read.csv("~/Downloads/test_new_ames.csv")
 ```
 
-The Ames Housing dataset contains information about residential properties in Ames, Iowa. The dataset contains information on the structure of each house, property quality, location, and other housing attributes. The objective of this analysis is explore the dataset and determine which characteristics can help predict the sale price of a house.
+The Ames Housing dataset contains information about residential properties in Ames, Iowa. 
+The dataset contains information on the structure of each house, property quality, 
+location, and other housing attributes. The objective of this analysis is explore the 
+dataset and determine which characteristics can help predict the sale price of a house.
 
 # Exploratory Data Analysis
 ```{r}
