@@ -28,7 +28,9 @@ summary(train)
 dim(train)
 ```
 
-The training dataset contains 1,460 observations and 81 variables. The variables include numerical measurements such as lot size and living area, and categorical variables, such as neighborhood and house style. 
+The training dataset contains 1,460 observations and 81 variables. 
+The variables include numerical measurements such as lot size and 
+living area, and categorical variables, such as neighborhood and house style. 
 
 ## Missing Values
 ```{r}
